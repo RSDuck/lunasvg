@@ -703,7 +703,9 @@ plutovg_font_face_t* plutovg_font_face_cache_get(plutovg_font_face_cache_t* cach
 #include <limits.h>
 #endif
 
+#ifndef __SWITCH__
 #include <sys/mman.h>
+#endif
 #include <sys/stat.h>
 #endif
 
@@ -739,6 +741,31 @@ static void* plutovg_mmap(const char* filename, long* length)
 static void plutovg_unmap(void* data, long length)
 {
     UnmapViewOfFile(data);
+}
+
+#elif __SWITCH__
+
+static void* plutovg_mmap(const char* filename, long* length)
+{
+    FILE* file = fopen(filename, "rb");
+    if (!file)
+        return NULL;
+
+    fseek(file, SEEK_END, 0);
+    *length = ftell(file);
+    rewind(file);
+
+    void* data = malloc(*length);
+    fread(data, *length, 1, file);
+
+    fclose(file);
+
+    return data;
+}
+
+static void plutovg_unmap(void* data, long length)
+{
+    free(data);
 }
 
 #else
